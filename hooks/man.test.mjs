@@ -261,3 +261,26 @@ test("a /man switch overrides MAN_DEFAULT for that session only", () => {
   assert.match(switched, /Detail: teach\./);
   assert.match(untouched, /Detail: brief\./);
 });
+
+test("/man examples shows examples.md as written and leaves the settings alone", () => {
+  prompt("/man brief");
+  const context = contextOf(prompt("/man examples"));
+  const examples = readFileSync(join(dirname(hookPath), "..", "examples.md"), "utf8").trim();
+  assert.ok(context.includes(`<<<examples\n${examples}\nexamples>>>`));
+  assert.match(context, /exactly as written/);
+  assert.equal(JSON.parse(readFileSync(stateFile("session-a"), "utf8")).detail, "brief");
+});
+
+test("/man examples says so when examples.md is missing", () => {
+  const pluginDir = mkdtempSync(join(tmpdir(), "man-plugin-"));
+  mkdirSync(join(pluginDir, "hooks"));
+  execFileSync("cp", [hookPath, join(pluginDir, "hooks", "man.mjs")]);
+  execFileSync("ln", ["-s", join(dirname(hookPath), "..", "voice"), join(pluginDir, "voice")]);
+  const output = execFileSync(process.execPath, [join(pluginDir, "hooks", "man.mjs")], {
+    input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "s", prompt: "/man examples" }),
+    encoding: "utf8",
+    env: { ...process.env, CLAUDE_CONFIG_DIR: configDir, MAN_PERSONAL: "", MAN_DEFAULT: "" },
+  });
+  rmSync(pluginDir, { recursive: true, force: true });
+  assert.match(contextOf(output), /examples\.md is missing/);
+});

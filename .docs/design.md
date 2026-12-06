@@ -28,7 +28,7 @@ The hook never blocks a session. Broken stdin, an unreadable state file or an un
 
 ## Switching
 
-A prompt that is exactly `/man <setting>` (or `/man:man <setting>`) changes the session's state before the context is built, so the reply to the command is already written in the new setting. `commands/man.md` exists so Claude Code knows the command and tells Claude to acknowledge it in one sentence. An unknown setting adds a note asking Claude to list the valid ones.
+A prompt that is exactly `/man <setting>` (or `/man:man <setting>`) changes the session's state before the context is built, so the reply to the command is already written in the new setting. `commands/man.md` exists so Claude Code knows the command and tells Claude to acknowledge it in one sentence. An unknown setting adds a note asking Claude to list the valid ones. `/man examples` changes nothing and adds `examples.md` to the note, with an instruction to show it as written.
 
 A new session starts at `normal` and `plain`, or at whatever level and tone `MAN_DEFAULT` names. Words in it that aren't a level or tone are ignored, so a typo falls back to the built-in default instead of breaking the session.
 

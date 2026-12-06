@@ -8,7 +8,8 @@
  * settings; on every other prompt, a short reminder. It never blocks a session: any failure
  * ends in exit 0.
  *
- * Settings: detail `brief | normal | teach`, tone `formal | plain | casual`, plus `off`, `on`, `status`.
+ * Settings: detail `brief | normal | teach`, tone `formal | plain | casual`, plus `off`, `on`, `status`,
+ * and `examples`, which shows one question answered at every combination of detail and tone.
  * Files: state in `<config>/man/state/<session_id>.json`, optional overlay in `<config>/man/personal.md`
  * (or the path in `MAN_PERSONAL`), where `<config>` is `CLAUDE_CONFIG_DIR` or `~/.claude`.
  * New sessions start at `normal` and `plain`, or at the level and tone named in `MAN_DEFAULT`.
@@ -25,6 +26,7 @@ export const APPLIED_NOTE =
   "The user's prompt was a /man command and this hook has already applied it. Confirm the current settings in one short sentence and say nothing else.";
 
 const VOICE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "voice");
+const EXAMPLES_PATH = join(dirname(fileURLToPath(import.meta.url)), "..", "examples.md");
 const STATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** The Claude config directory, honoring `CLAUDE_CONFIG_DIR`. */
@@ -53,9 +55,16 @@ export function parseCommand(prompt) {
   return (match[1] || "").toLowerCase();
 }
 
+/** The note that has Claude show `examples.md` as it is, or say it's missing. */
+function examplesNote() {
+  if (!existsSync(EXAMPLES_PATH)) return "The user asked for /man examples, but examples.md is missing from the plugin. Say so in one sentence.";
+  const examples = readFileSync(EXAMPLES_PATH, "utf8").trim();
+  return `The user asked for /man examples. Reply with the text between the markers exactly as written, without the markers, and add nothing before or after it. This reply ignores the detail and tone settings above.\n\n<<<examples\n${examples}\nexamples>>>`;
+}
+
 /**
  * Returns the state after a `/man` argument, plus a note for Claude when the argument
- * is unknown. `status` and a bare `/man` change nothing.
+ * is unknown or asks for the examples. `status`, `examples` and a bare `/man` change nothing.
  */
 export function applyCommand(state, argument) {
   if (DETAILS.includes(argument)) return { state: { ...state, detail: argument, enabled: true } };
@@ -63,7 +72,8 @@ export function applyCommand(state, argument) {
   if (argument === "off") return { state: { ...state, enabled: false } };
   if (argument === "on") return { state: { ...state, enabled: true } };
   if (argument === "" || argument === "status") return { state };
-  const valid = [...DETAILS, ...TONES, "off", "on", "status"].join(", ");
+  if (argument === "examples") return { state, note: examplesNote() };
+  const valid = [...DETAILS, ...TONES, "off", "on", "status", "examples"].join(", ");
   return { state, note: `The user's prompt "/man ${argument}" is not a man setting. Say so in one sentence and list the valid ones: ${valid}.` };
 }
 
@@ -131,7 +141,7 @@ function voiceFile(name) {
 
 /** The first line of every context: what's active and how to change it. */
 function statusLine(state) {
-  return `man is on. Detail: ${state.detail}. Tone: ${state.tone}. Use /man brief|normal|teach, /man formal|plain|casual, /man off.`;
+  return `man is on. Detail: ${state.detail}. Tone: ${state.tone}. Use /man brief|normal|teach, /man formal|plain|casual, /man examples, /man off.`;
 }
 
 /** The first paragraph under a voice file's heading, used as that file's one-line summary. */
