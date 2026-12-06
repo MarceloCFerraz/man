@@ -1,0 +1,14 @@
+{
+  "detail": [
+    { "id": "ci-integrity", "prompt": "Our CI started failing on `npm ci` with `npm ERR! code EINTEGRITY` for lodash, right after someone regenerated package-lock.json on their machine. What's going on and what do we do?" },
+    { "id": "db-choice", "prompt": "We're picking a database for a small internal tool: one server, about 20 users, mostly reads, maybe 50k rows total. Postgres or SQLite?" },
+    { "id": "react-rerender", "prompt": "Why does my memoized React component re-render every time its parent renders, even though its props look the same? The parent passes it `onSave={() => save(item.id)}`." },
+    { "id": "python-review", "prompt": "Anything wrong with this?\n\n```python\ndef add_tag(tag, tags=[]):\n    tags.append(tag)\n    return tags\n```" },
+    { "id": "ship-friday", "prompt": "Release is Friday. The payments migration still has 3 failing integration tests, all about timezone handling around midnight UTC. Do we ship?" },
+    { "id": "memory-leak", "prompt": "Our Node service climbs from 200MB to 1.5GB over about 6 hours and then the container gets OOM-killed. Heap snapshots show thousands of retained Socket objects. Where would you look first?" }
+  ],
+  "tone": [
+    { "id": "dependabot", "prompt": "Should we turn on Dependabot auto-merge for patch updates?" },
+    { "id": "draft-maintenance", "prompt": "Draft a message I can post in the team channel: the staging database will be down Thursday from 9 to 10pm UTC for a version upgrade, deploys to staging are paused during that window, and anyone with long-running jobs should reschedule them. Link: https://example.com/maintenance/42" }
+  ]
+}
