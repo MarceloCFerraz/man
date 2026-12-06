@@ -18,11 +18,17 @@ export function extraArgsFromCommandLine(argv = process.argv) {
   return separatorIndex === -1 ? [] : argv.slice(separatorIndex + 1);
 }
 
-/** Runs one `claude -p` call with the given args and resolves with its stdout. */
+/**
+ * Runs one `claude -p` call and resolves with its stdout. The last element of `args` is the
+ * prompt and goes after `--`, because `--tools ""` would otherwise read it as a tool name.
+ */
 export function claude(args, extraArgs = extraArgsFromCommandLine()) {
+  const prompt = args.at(-1);
+  const options = args.slice(0, -1);
   return new Promise((resolve, reject) => {
-    const child = spawn("claude", ["-p", "--plugin-dir", repoDir, "--setting-sources", "project,local", "--tools", "", ...extraArgs, ...args], {
+    const child = spawn("claude", ["-p", "--plugin-dir", repoDir, "--setting-sources", "project,local", "--tools", "", ...extraArgs, ...options, "--", prompt], {
       cwd: workDir,
+      stdio: ["ignore", "pipe", "pipe"],
       env: { ...process.env, MAN_PERSONAL: join(workDir, "no-personal-overlay.md"), MAN_DEFAULT: "" },
     });
     let stdout = "";
@@ -33,8 +39,15 @@ export function claude(args, extraArgs = extraArgsFromCommandLine()) {
   });
 }
 
-/** Starts a session switched to `setting` (no call needed for the defaults). `started` says whether the session exists yet. */
-export async function startSession(sessionId, setting) {
-  if (setting !== "normal" && setting !== "plain") await claude(["--session-id", sessionId, `/man ${setting}`]);
-  return { sessionId, started: setting !== "normal" && setting !== "plain" };
+/**
+ * Starts a session switched to each of `settings` in turn (no call needed for the defaults).
+ * `started` says whether the session exists yet.
+ */
+export async function startSession(sessionId, ...settings) {
+  let started = false;
+  for (const setting of settings.filter((setting) => setting !== "normal" && setting !== "plain")) {
+    await claude([started ? "--resume" : "--session-id", sessionId, `/man ${setting}`]);
+    started = true;
+  }
+  return { sessionId, started };
 }
