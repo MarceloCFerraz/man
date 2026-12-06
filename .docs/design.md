@@ -45,4 +45,4 @@ Anything specific to one person (their name, colleagues, products, a real messag
 
 ## Evals
 
-`evals/run.mjs` runs each prompt in `evals/prompts.json` in a fresh headless session per setting, switching with a real `/man <setting>` first, so the command path is exercised too. `evals/checks.mjs` holds the mechanical checks. They catch tells and confirm length rises with detail; they can't say whether a reply sounds human, which is why the report puts the replies side by side for a person to read.
+`evals/run.mjs` runs each prompt in `evals/prompts.json` in a fresh headless session per setting, with user settings, the user's CLAUDE.md and the personal overlay left out, switching with a real `/man <setting>` first, so the command path is exercised too. `evals/checks.mjs` holds the mechanical checks. They catch tells and confirm length rises with detail; they can't say whether a reply sounds human, which is why the report puts the replies side by side for a person to read.
