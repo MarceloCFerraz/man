@@ -1,6 +1,6 @@
 {
   "name": "man",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Makes Claude write like a person, with a knob for how much detail (brief, normal, teach) and one for how casual (formal, plain, casual).",
   "author": { "name": "Marcelo Ferraz", "url": "https://github.com/MarceloCFerraz" },
   "license": "Apache-2.0",

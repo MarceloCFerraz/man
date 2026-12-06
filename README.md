@@ -14,7 +14,7 @@ AI replies tend to read like generated reports: a bold label on every paragraph,
 
 It's the same person at every setting. A brief reply on a busy day and a long one when you need the background should read like they came from the same colleague.
 
-[`examples.md`](examples.md) shows one question answered at all nine combinations, and `/man examples` shows the same thing in Claude Code.
+[`examples.md`](examples.md) shows one question answered at all nine combinations in a small table, and `/man examples` shows the same table in Claude Code.
 
 ## Install
 
@@ -61,8 +61,6 @@ Settings are kept per session in `~/.claude/man/state/` (or under `CLAUDE_CONFIG
 `node evals/run.mjs` asks a fixed set of questions at every level and tone through headless Claude Code and writes the replies side by side to `evals/out/<date>.md`. It also checks the obvious tells (em-dashes, announcing openers, bold labels, lower-case sentence starts in drafts) and that replies get longer from `brief` to `teach`. Whether they read like one person is for you to judge by reading them.
 
 `node evals/long.mjs` plays a 20-turn conversation in one session at `brief` and at `normal` and writes it to `evals/out/<date>-long.md`, comparing the first five turns with the last five, so you can see whether turn 20 still reads like turn 2.
-
-`node evals/examples.mjs` regenerates `examples.md`. Run it after changing a voice file.
 
 `npm test` runs the unit tests.
 

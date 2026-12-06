@@ -28,7 +28,7 @@ The hook never blocks a session. Broken stdin, an unreadable state file or an un
 
 ## Switching
 
-A prompt that is exactly `/man <setting>` (or `/man:man <setting>`) changes the session's state before the context is built, so the reply to the command is already written in the new setting. `commands/man.md` exists so Claude Code knows the command and tells Claude to acknowledge it in one sentence. An unknown setting adds a note asking Claude to list the valid ones. `/man examples` changes nothing and adds a note telling Claude to read `examples.md` and show it as written. The note names the file instead of inlining it: Claude Code moves hook context over about 10,000 characters to a file and gives Claude only a preview.
+A prompt that is exactly `/man <setting>` (or `/man:man <setting>`) changes the session's state before the context is built, so the reply to the command is already written in the new setting. `commands/man.md` exists so Claude Code knows the command and tells Claude to acknowledge it in one sentence. An unknown setting adds a note asking Claude to list the valid ones. `/man examples` changes nothing. The hook blocks that prompt with `examples.md` as the block reason and the original prompt suppressed, so Claude Code shows the table at once and the model is never called. `examples.md` is written by hand: one short question answered at each of the nine combinations, short enough to fit table cells.
 
 A new session starts at `normal` and `plain`, or at whatever level and tone `MAN_DEFAULT` names. Words in it that aren't a level or tone are ignored, so a typo falls back to the built-in default instead of breaking the session.
 

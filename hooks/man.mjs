@@ -9,7 +9,7 @@
  * ends in exit 0.
  *
  * Settings: detail `brief | normal | teach`, tone `formal | plain | casual`, plus `off`, `on`, `status`,
- * and `examples`, which shows one question answered at every combination of detail and tone.
+ * and `examples`, which shows `examples.md` to the user straight from the hook, without calling the model.
  * Files: state in `<config>/man/state/<session_id>.json`, optional overlay in `<config>/man/personal.md`
  * (or the path in `MAN_PERSONAL`), where `<config>` is `CLAUDE_CONFIG_DIR` or `~/.claude`.
  * New sessions start at `normal` and `plain`, or at the level and tone named in `MAN_DEFAULT`.
@@ -56,18 +56,17 @@ export function parseCommand(prompt) {
 }
 
 /**
- * The note that has Claude read `examples.md` and show it as it is, or say it's missing. It names
- * the file instead of inlining it, because Claude Code moves hook context over about 10,000
- * characters to a file and shows Claude only a preview.
+ * Shows `examples.md` to the user by blocking the prompt with the file as the reason, so the
+ * table appears at once and the model is never called.
  */
-function examplesNote() {
-  if (!existsSync(EXAMPLES_PATH)) return "The user asked for /man examples, but examples.md is missing from the plugin. Say so in one sentence.";
-  return `The user asked for /man examples. Read ${EXAMPLES_PATH} and reply with its contents exactly as written, adding nothing before or after them. This reply ignores the detail and tone settings above.`;
+function examplesOutput() {
+  const reason = existsSync(EXAMPLES_PATH) ? readFileSync(EXAMPLES_PATH, "utf8").trim() : "man: examples.md is missing from the plugin.";
+  return JSON.stringify({ decision: "block", reason, hookSpecificOutput: { hookEventName: "UserPromptSubmit", suppressOriginalPrompt: true } }) + "\n";
 }
 
 /**
  * Returns the state after a `/man` argument, plus a note for Claude when the argument
- * is unknown or asks for the examples. `status`, `examples` and a bare `/man` change nothing.
+ * is unknown. `status` and a bare `/man` change nothing.
  */
 export function applyCommand(state, argument) {
   if (DETAILS.includes(argument)) return { state: { ...state, detail: argument, enabled: true } };
@@ -75,7 +74,6 @@ export function applyCommand(state, argument) {
   if (argument === "off") return { state: { ...state, enabled: false } };
   if (argument === "on") return { state: { ...state, enabled: true } };
   if (argument === "" || argument === "status") return { state };
-  if (argument === "examples") return { state, note: examplesNote() };
   const valid = [...DETAILS, ...TONES, "off", "on", "status", "examples"].join(", ");
   return { state, note: `The user's prompt "/man ${argument}" is not a man setting. Say so in one sentence and list the valid ones: ${valid}.` };
 }
@@ -186,6 +184,7 @@ export function handleEvent(event) {
   if (hookEventName === "SessionStart") pruneOldState();
 
   const argument = hookEventName === "UserPromptSubmit" ? parseCommand(event.prompt) : null;
+  if (argument === "examples") return examplesOutput();
   let state = loadState(event.session_id);
   let note;
   if (argument !== null) {
