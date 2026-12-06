@@ -1,0 +1,15 @@
+{
+  "name": "man",
+  "version": "0.1.0",
+  "description": "Makes Claude write like a person, with a knob for how much detail (brief, normal, teach) and one for how casual (formal, plain, casual).",
+  "author": { "name": "Marcelo Ferraz", "url": "https://github.com/MarceloCFerraz" },
+  "license": "Apache-2.0",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/man.mjs\"", "timeout": 10 }] }
+    ],
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/man.mjs\"", "timeout": 10 }] }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "man",
+  "description": "Makes Claude write like a person, with a knob for how much detail and one for how casual.",
+  "owner": { "name": "Marcelo Ferraz", "url": "https://github.com/MarceloCFerraz" },
+  "plugins": [
+    {
+      "name": "man",
+      "description": "Makes Claude write like a person, with a knob for how much detail and one for how casual.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}
