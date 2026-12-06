@@ -14,7 +14,7 @@ AI replies tend to read like generated reports: a bold label on every paragraph,
 
 It's the same person at every setting. A brief reply on a busy day and a long one when you need the background should read like they came from the same colleague.
 
-[`examples.md`](examples.md) shows one question answered at all nine combinations in a small table, and `/man examples` shows the same table in Claude Code.
+`/man examples` shows one short question answered at all nine combinations, in a small table. The answers live in [`examples.json`](examples.json).
 
 ## Install
 

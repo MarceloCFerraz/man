@@ -9,7 +9,7 @@
  * ends in exit 0.
  *
  * Settings: detail `brief | normal | teach`, tone `formal | plain | casual`, plus `off`, `on`, `status`,
- * and `examples`, which shows `examples.md` to the user straight from the hook, without calling the model.
+ * and `examples`, which shows the table in `examples.json` to the user straight from the hook, without calling the model.
  * Files: state in `<config>/man/state/<session_id>.json`, optional overlay in `<config>/man/personal.md`
  * (or the path in `MAN_PERSONAL`), where `<config>` is `CLAUDE_CONFIG_DIR` or `~/.claude`.
  * New sessions start at `normal` and `plain`, or at the level and tone named in `MAN_DEFAULT`.
@@ -18,6 +18,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, rmSync, 
 import { join, dirname } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { renderExamples } from "./examples.mjs";
 
 export const DETAILS = ["brief", "normal", "teach"];
 export const TONES = ["formal", "plain", "casual"];
@@ -26,7 +27,7 @@ export const APPLIED_NOTE =
   "The user's prompt was a /man command and this hook has already applied it. Confirm the current settings in one short sentence and say nothing else.";
 
 const VOICE_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "voice");
-const EXAMPLES_PATH = join(dirname(fileURLToPath(import.meta.url)), "..", "examples.md");
+const EXAMPLES_PATH = join(dirname(fileURLToPath(import.meta.url)), "..", "examples.json");
 const STATE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** The Claude config directory, honoring `CLAUDE_CONFIG_DIR`. */
@@ -56,11 +57,13 @@ export function parseCommand(prompt) {
 }
 
 /**
- * Shows `examples.md` to the user by blocking the prompt with the file as the reason, so the
- * table appears at once and the model is never called.
+ * Shows the examples table to the user by blocking the prompt with the table as the reason, so it
+ * appears at once and the model is never called.
  */
 function examplesOutput() {
-  const reason = existsSync(EXAMPLES_PATH) ? readFileSync(EXAMPLES_PATH, "utf8").trim() : "man: examples.md is missing from the plugin.";
+  const reason = existsSync(EXAMPLES_PATH)
+    ? renderExamples(JSON.parse(readFileSync(EXAMPLES_PATH, "utf8")))
+    : "man: examples.json is missing from the plugin.";
   return JSON.stringify({ decision: "block", reason, hookSpecificOutput: { hookEventName: "UserPromptSubmit", suppressOriginalPrompt: true } }) + "\n";
 }
 

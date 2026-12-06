@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseCommand, applyCommand, DEFAULT_STATE } from "./man.mjs";
+import { renderExamples } from "./examples.mjs";
 
 const hookPath = join(dirname(fileURLToPath(import.meta.url)), "man.mjs");
 let configDir;
@@ -266,11 +267,11 @@ function blockOf(output) {
   return JSON.parse(output);
 }
 
-test("/man examples shows examples.md to the user without calling the model", () => {
+test("/man examples shows the examples table to the user without calling the model", () => {
   const output = blockOf(prompt("/man examples"));
-  const examples = readFileSync(join(dirname(hookPath), "..", "examples.md"), "utf8").trim();
+  const examples = JSON.parse(readFileSync(join(dirname(hookPath), "..", "examples.json"), "utf8"));
   assert.equal(output.decision, "block");
-  assert.equal(output.reason, examples);
+  assert.equal(output.reason, renderExamples(examples));
   assert.equal(output.hookSpecificOutput.suppressOriginalPrompt, true);
 });
 
@@ -280,10 +281,10 @@ test("/man examples leaves the session's settings alone", () => {
   assert.equal(JSON.parse(readFileSync(stateFile("session-a"), "utf8")).detail, "brief");
 });
 
-test("/man examples says so when examples.md is missing", () => {
+test("/man examples says so when examples.json is missing", () => {
   const pluginDir = mkdtempSync(join(tmpdir(), "man-plugin-"));
   mkdirSync(join(pluginDir, "hooks"));
-  execFileSync("cp", [hookPath, join(pluginDir, "hooks", "man.mjs")]);
+  execFileSync("cp", [hookPath, join(dirname(hookPath), "examples.mjs"), join(pluginDir, "hooks")]);
   execFileSync("ln", ["-s", join(dirname(hookPath), "..", "voice"), join(pluginDir, "voice")]);
   const output = execFileSync(process.execPath, [join(pluginDir, "hooks", "man.mjs")], {
     input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "s", prompt: "/man examples" }),
@@ -291,5 +292,5 @@ test("/man examples says so when examples.md is missing", () => {
     env: { ...process.env, CLAUDE_CONFIG_DIR: configDir, MAN_PERSONAL: "", MAN_DEFAULT: "" },
   });
   rmSync(pluginDir, { recursive: true, force: true });
-  assert.match(blockOf(output).reason, /examples\.md is missing/);
+  assert.match(blockOf(output).reason, /examples\.json is missing/);
 });

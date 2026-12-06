@@ -1,0 +1,20 @@
+{
+  "question": "Can I deploy on Friday afternoon?",
+  "answers": {
+    "brief": {
+      "formal": "Yes, if someone is available to roll back.",
+      "plain": "Sure, as long as someone's around to roll back.",
+      "casual": "Yeah, just make sure someone's around if it breaks."
+    },
+    "normal": {
+      "formal": "Yes, but I would deploy before 3pm. If something breaks, you will want people available to roll back, and that is harder late on a Friday.",
+      "plain": "Sure, but aim for before 3pm. If it breaks you'll want people around to roll back, and that gets hard late on a Friday.",
+      "casual": "Yeah, just get it out before 3. If it goes sideways you want people around, and nobody's checking Slack at 6 on a Friday."
+    },
+    "teach": {
+      "formal": "Yes, but deploy early and keep the change small. Problems often appear hours after a release, and over a weekend they are noticed and fixed slowly. Confirm that rollback works first, and tell whoever is on call.",
+      "plain": "Sure, but go early and keep it small. Problems often show up hours after a release, and over a weekend they get noticed and fixed slowly. Check that rollback works first, and give whoever's on call a heads-up.",
+      "casual": "Yeah, but go early and keep it small. Stuff tends to break hours after a release, and on a weekend nobody notices until Monday. Make sure rollback actually works first, and ping whoever's on call."
+    }
+  }
+}
