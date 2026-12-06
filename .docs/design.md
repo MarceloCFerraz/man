@@ -30,6 +30,8 @@ The hook never blocks a session. Broken stdin, an unreadable state file or an un
 
 A prompt that is exactly `/man <setting>` (or `/man:man <setting>`) changes the session's state before the context is built, so the reply to the command is already written in the new setting. `commands/man.md` exists so Claude Code knows the command and tells Claude to acknowledge it in one sentence. An unknown setting adds a note asking Claude to list the valid ones.
 
+A new session starts at `normal` and `plain`, or at whatever level and tone `MAN_DEFAULT` names. Words in it that aren't a level or tone are ignored, so a typo falls back to the built-in default instead of breaking the session.
+
 State is one JSON file per session id in `<config>/man/state/`. Session ids are checked to be plain id characters before they become file names. Files untouched for seven days are removed at session start.
 
 ## Why the voice files look the way they do

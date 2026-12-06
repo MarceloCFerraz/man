@@ -11,6 +11,7 @@
  * Settings: detail `brief | normal | teach`, tone `formal | plain | casual`, plus `off`, `on`, `status`.
  * Files: state in `<config>/man/state/<session_id>.json`, optional overlay in `<config>/man/personal.md`
  * (or the path in `MAN_PERSONAL`), where `<config>` is `CLAUDE_CONFIG_DIR` or `~/.claude`.
+ * New sessions start at `normal` and `plain`, or at the level and tone named in `MAN_DEFAULT`.
  */
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, rmSync, existsSync, realpathSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -66,6 +67,19 @@ export function applyCommand(state, argument) {
   return { state, note: `The user's prompt "/man ${argument}" is not a man setting. Say so in one sentence and list the valid ones: ${valid}.` };
 }
 
+/**
+ * Settings a new session starts with: the built-in defaults, overridden by any level or tone
+ * named in `MAN_DEFAULT` (for example `"brief casual"`). Words that aren't a level or tone are ignored.
+ */
+export function defaultState() {
+  const words = (process.env.MAN_DEFAULT || "").toLowerCase().split(/[\s,]+/);
+  return {
+    ...DEFAULT_STATE,
+    detail: words.find((word) => DETAILS.includes(word)) || DEFAULT_STATE.detail,
+    tone: words.find((word) => TONES.includes(word)) || DEFAULT_STATE.tone,
+  };
+}
+
 /** Session ids become file names, so only plain id characters are accepted. */
 function isSafeSessionId(sessionId) {
   return typeof sessionId === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(sessionId);
@@ -73,16 +87,17 @@ function isSafeSessionId(sessionId) {
 
 /** Loads a session's settings, falling back to the defaults for a new or unreadable session. */
 export function loadState(sessionId) {
-  if (!isSafeSessionId(sessionId)) return { ...DEFAULT_STATE };
+  const defaults = defaultState();
+  if (!isSafeSessionId(sessionId)) return defaults;
   try {
     const saved = JSON.parse(readFileSync(join(stateDir(), `${sessionId}.json`), "utf8"));
     return {
-      detail: DETAILS.includes(saved.detail) ? saved.detail : DEFAULT_STATE.detail,
-      tone: TONES.includes(saved.tone) ? saved.tone : DEFAULT_STATE.tone,
+      detail: DETAILS.includes(saved.detail) ? saved.detail : defaults.detail,
+      tone: TONES.includes(saved.tone) ? saved.tone : defaults.tone,
       enabled: saved.enabled !== false,
     };
   } catch {
-    return { ...DEFAULT_STATE };
+    return defaults;
   }
 }
 

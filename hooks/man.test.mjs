@@ -26,7 +26,7 @@ function runHook(input, extraEnv = {}) {
   return execFileSync(process.execPath, [hookPath], {
     input: typeof input === "string" ? input : JSON.stringify(input),
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_CONFIG_DIR: configDir, MAN_PERSONAL: "", ...extraEnv },
+    env: { ...process.env, CLAUDE_CONFIG_DIR: configDir, MAN_PERSONAL: "", MAN_DEFAULT: "", ...extraEnv },
   });
 }
 
@@ -185,7 +185,7 @@ test("the hook runs through a symlinked path, as from a plugin cache", () => {
   const output = execFileSync(process.execPath, [link], {
     input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "s", prompt: "hi" }),
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_CONFIG_DIR: configDir, MAN_PERSONAL: "" },
+    env: { ...process.env, CLAUDE_CONFIG_DIR: configDir, MAN_PERSONAL: "", MAN_DEFAULT: "" },
   });
   rmSync(linkDir, { recursive: true, force: true });
   assert.match(contextOf(output), /Detail: normal\./);
@@ -234,4 +234,30 @@ test("the reminder is much shorter than the full rules", () => {
   const full = contextOf(sessionStart()).length;
   const reminder = contextOf(prompt("hi")).length;
   assert.ok(reminder * 4 < full, `reminder ${reminder} chars vs full ${full}`);
+});
+
+test("MAN_DEFAULT sets the level and tone a new session starts with", () => {
+  const context = contextOf(runHook({ hook_event_name: "SessionStart", session_id: "session-a", source: "startup" }, { MAN_DEFAULT: "Brief casual" }));
+  assert.match(context, /Detail: brief\. Tone: casual\./);
+  assert.match(context, /# Detail level: brief/);
+  assert.match(context, /# Tone: casual/);
+});
+
+test("MAN_DEFAULT with only a tone keeps the built-in detail level", () => {
+  const context = contextOf(runHook({ hook_event_name: "SessionStart", session_id: "session-a" }, { MAN_DEFAULT: "formal" }));
+  assert.match(context, /Detail: normal\. Tone: formal\./);
+});
+
+test("MAN_DEFAULT ignores words that are not a level or tone", () => {
+  const context = contextOf(runHook({ hook_event_name: "SessionStart", session_id: "session-a" }, { MAN_DEFAULT: "off loud teach" }));
+  assert.match(context, /man is on\. Detail: teach\. Tone: plain\./);
+});
+
+test("a /man switch overrides MAN_DEFAULT for that session only", () => {
+  const env = { MAN_DEFAULT: "brief" };
+  runHook({ hook_event_name: "UserPromptSubmit", session_id: "session-a", prompt: "/man teach" }, env);
+  const switched = contextOf(runHook({ hook_event_name: "SessionStart", session_id: "session-a", source: "compact" }, env));
+  const untouched = contextOf(runHook({ hook_event_name: "SessionStart", session_id: "session-b" }, env));
+  assert.match(switched, /Detail: teach\./);
+  assert.match(untouched, /Detail: brief\./);
 });

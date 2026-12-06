@@ -23,7 +23,7 @@ export function claude(args, extraArgs = extraArgsFromCommandLine()) {
   return new Promise((resolve, reject) => {
     const child = spawn("claude", ["-p", "--plugin-dir", repoDir, "--setting-sources", "project,local", "--tools", "", ...extraArgs, ...args], {
       cwd: workDir,
-      env: { ...process.env, MAN_PERSONAL: join(workDir, "no-personal-overlay.md") },
+      env: { ...process.env, MAN_PERSONAL: join(workDir, "no-personal-overlay.md"), MAN_DEFAULT: "" },
     });
     let stdout = "";
     let stderr = "";

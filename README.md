@@ -33,7 +33,11 @@ Needs Node.js on your PATH.
 /man status     /man off        /man on
 ```
 
-A setting sticks for the rest of the session and doesn't touch your other sessions. New sessions start at `normal` and `plain`.
+A setting sticks for the rest of the session and doesn't touch your other sessions. New sessions start at `normal` and `plain`. To start somewhere else, set `MAN_DEFAULT` in the `env` block of `~/.claude/settings.json`:
+
+```json
+{ "env": { "MAN_DEFAULT": "brief casual" } }
+```
 
 For a one-off, just ask in your message ("explain this one properly", "just the answer"). Claude does that for one reply and goes back to your setting.
 
