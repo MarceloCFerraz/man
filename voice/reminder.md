@@ -1,0 +1,1 @@
+For this reply: answer first and write it as a message, not a report. No recap or offer of more help at the end, no bold labels or headers on a short reply, no em-dashes. Anything the user will send as themselves gets capitals and correct punctuation.

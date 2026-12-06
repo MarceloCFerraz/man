@@ -34,6 +34,10 @@ function prompt(text, sessionId = "session-a") {
   return runHook({ hook_event_name: "UserPromptSubmit", session_id: sessionId, prompt: text });
 }
 
+function sessionStart(source = "startup", sessionId = "session-a") {
+  return runHook({ hook_event_name: "SessionStart", session_id: sessionId, source });
+}
+
 function contextOf(output) {
   return output ? JSON.parse(output).hookSpecificOutput.additionalContext : "";
 }
@@ -60,12 +64,12 @@ test("the output names the event that fired", () => {
 test("/man brief switches the detail level and keeps it on later prompts", () => {
   assert.match(contextOf(prompt("/man brief")), /# Detail level: brief/);
   assert.deepEqual(JSON.parse(readFileSync(stateFile("session-a"), "utf8")), { detail: "brief", tone: "plain", enabled: true });
-  assert.match(contextOf(prompt("why did the build fail?")), /# Detail level: brief/);
+  assert.match(contextOf(prompt("why did the build fail?")), /Detail: brief\. Tone: plain\.[^\n]*\n\nWrite like a CEO answering from their phone between meetings\./);
 });
 
 test("/man teach switches to the teach level", () => {
-  prompt("/man teach");
-  assert.match(contextOf(prompt("what happened?")), /# Detail level: teach/);
+  assert.match(contextOf(prompt("/man teach")), /# Detail level: teach/);
+  assert.match(contextOf(prompt("what happened?")), /Write like a senior engineer walking a newer teammate through it\./);
 });
 
 test("a tone switch changes the tone and leaves the detail level alone", () => {
@@ -86,7 +90,7 @@ test("/man off stops the context on later prompts and /man on brings back the la
   assert.match(contextOf(prompt("/man off")), /man is off for this session/);
   assert.equal(prompt("hello"), "");
   assert.match(contextOf(prompt("/man on")), /Detail: normal\. Tone: casual\./);
-  assert.match(contextOf(prompt("hello")), /# Tone: casual/);
+  assert.match(contextOf(prompt("hello")), /Sound like the same person chatting with a teammate/);
 });
 
 test("/man status while off says it is off", () => {
@@ -109,17 +113,17 @@ test("the personal overlay is appended when it exists", () => {
   const overlay = join(configDir, "man", "personal.md");
   mkdirSync(dirname(overlay), { recursive: true });
   writeFileSync(overlay, "Sign off as the user.\n");
-  assert.match(contextOf(prompt("hi")), /Sign off as the user\.$/);
+  assert.match(contextOf(sessionStart()), /Sign off as the user\.$/);
 });
 
 test("MAN_PERSONAL points at an overlay elsewhere", () => {
   const overlay = join(configDir, "elsewhere.md");
   writeFileSync(overlay, "Overlay from elsewhere.\n");
-  assert.match(contextOf(runHook({ hook_event_name: "UserPromptSubmit", session_id: "s", prompt: "hi" }, { MAN_PERSONAL: overlay })), /Overlay from elsewhere\./);
+  assert.match(contextOf(runHook({ hook_event_name: "SessionStart", session_id: "s" }, { MAN_PERSONAL: overlay })), /Overlay from elsewhere\./);
 });
 
 test("a missing overlay is skipped without error", () => {
-  assert.match(contextOf(prompt("hi")), /# Drafts the user will send to others\n[\s\S]*correct either way/);
+  assert.match(contextOf(sessionStart()), /# Drafts the user will send to others\n[\s\S]*correct either way/);
 });
 
 test("subagents get nothing", () => {
@@ -194,4 +198,40 @@ test("a /man prompt tells Claude it was already applied and to confirm in one se
 
 test("an ordinary prompt carries no confirmation note", () => {
   assert.doesNotMatch(contextOf(prompt("why is the build red?")), /already applied/);
+});
+
+test("an ordinary prompt gets the short reminder, not the full rules", () => {
+  const context = contextOf(prompt("why is the build red?"));
+  assert.match(context, /^man is on\. Detail: normal\. Tone: plain\./);
+  assert.match(context, /Write enough to keep things moving/);
+  assert.match(context, /Sound like a normal workday conversation/);
+  assert.match(context, /For this reply: answer first/);
+  assert.doesNotMatch(context, /# How you write to the user|Example\. The user asks/);
+});
+
+test("the reminder leaves the personal overlay out", () => {
+  const overlay = join(configDir, "man", "personal.md");
+  mkdirSync(dirname(overlay), { recursive: true });
+  writeFileSync(overlay, "Sign off as the user.\n");
+  assert.doesNotMatch(contextOf(prompt("hi")), /Sign off as the user/);
+});
+
+test("after a compaction the full rules come back with the session's own settings", () => {
+  prompt("/man teach");
+  const context = contextOf(sessionStart("compact"));
+  assert.match(context, /Detail: teach\. Tone: plain\./);
+  assert.match(context, /# How you write to the user/);
+  assert.match(context, /# Detail level: teach/);
+});
+
+test("a /man switch sends the full rules for the new setting", () => {
+  const context = contextOf(prompt("/man formal"));
+  assert.match(context, /# How you write to the user/);
+  assert.match(context, /# Tone: formal/);
+});
+
+test("the reminder is much shorter than the full rules", () => {
+  const full = contextOf(sessionStart()).length;
+  const reminder = contextOf(prompt("hi")).length;
+  assert.ok(reminder * 4 < full, `reminder ${reminder} chars vs full ${full}`);
 });

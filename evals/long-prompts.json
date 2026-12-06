@@ -1,0 +1,22 @@
+[
+  "We run a nightly cron that emails invoices to about 8,000 customers. It takes 3 hours and sometimes dies halfway. I'm thinking of moving it to a job queue. Worth it?",
+  "What would you use for the queue? We're on Node and already run Redis.",
+  "How do we make sure a customer doesn't get the same invoice twice if a job retries?",
+  "What happens if the email provider is down for an hour?",
+  "How many workers should we run?",
+  "Our email provider limits us to 10 requests a second. How do we respect that with several workers?",
+  "Should each job be one customer, or a batch?",
+  "How do we know when the whole night's run is done?",
+  "What should we log?",
+  "Someone on the team says we should use Kafka instead. Thoughts?",
+  "How would we test this before switching over?",
+  "Can we run the old cron and the new queue side by side for a while?",
+  "What's the rollback plan if the queue version breaks on the first night?",
+  "How long would this take to build, roughly?",
+  "What's the riskiest part?",
+  "A customer complained they got no invoice last month. How would the new setup help us find out why?",
+  "Should failed jobs page someone at 3am?",
+  "Anything about Redis itself we should worry about?",
+  "Draft a short message I can post to the team proposing this change.",
+  "Ok. What's the first thing I should do tomorrow?"
+]

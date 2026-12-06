@@ -6,7 +6,7 @@
 
 const ANNOUNCING_OPENER = /^(short answer|short version|tl;?dr|great question|here'?s (the|a) (breakdown|summary))/i;
 const SLOP_WORDS = /\b(delve|seamless(ly)?|leverage|robust)\b/i;
-const MAX_PROSE_WORDS = { brief: 80, normal: 220 };
+const MAX_PROSE_WORDS = { brief: 40, normal: 220 };
 
 /** Splits a reply into paragraphs, ignoring code blocks. */
 function paragraphs(reply) {
@@ -28,7 +28,8 @@ export function checkReply(reply, { isDraft = false, setting = "" } = {}) {
   if (labelled >= 2) problems.push(`${labelled} paragraphs or items open with a bold label`);
   if (setting !== "teach" && /^#{1,6} /m.test(reply.replace(/```[\s\S]*?```/g, ""))) problems.push("uses headers");
   const words = proseWords(reply);
-  if (words > (MAX_PROSE_WORDS[setting] ?? Infinity)) problems.push(`${words} words of prose, over ${MAX_PROSE_WORDS[setting]} for ${setting}`);
+  if (!isDraft && words > (MAX_PROSE_WORDS[setting] ?? Infinity)) problems.push(`${words} words of prose, over ${MAX_PROSE_WORDS[setting]} for ${setting}`);
+  if (setting === "brief" && reply.includes("```")) problems.push("uses a code block at brief");
   if (isDraft) problems.push(...checkDraft(reply));
   return problems;
 }

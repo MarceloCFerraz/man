@@ -9,39 +9,19 @@
  * the shipped voice only and never carries anything from the machine it ran on.
  * Exits 1 when a check fails.
  */
-import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { checkReply, checkLengthOrder } from "./checks.mjs";
+import { claude, startSession, repoDir } from "./claude.mjs";
 
-const repoDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const prompts = JSON.parse(readFileSync(join(repoDir, "evals", "prompts.json"), "utf8"));
-const separatorIndex = process.argv.indexOf("--");
-const extraArgs = separatorIndex === -1 ? [] : process.argv.slice(separatorIndex + 1);
-const workDir = mkdtempSync(join(tmpdir(), "man-eval-"));
 const CONCURRENCY = 4;
-
-/** Runs one headless `claude -p` call and resolves with its stdout. */
-function claude(args) {
-  return new Promise((resolve, reject) => {
-    const child = spawn("claude", ["-p", "--plugin-dir", repoDir, "--setting-sources", "project,local", "--tools", "", ...extraArgs, ...args], { cwd: workDir, env: { ...process.env, MAN_PERSONAL: join(workDir, "no-personal-overlay.md") } });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.on("data", (chunk) => (stdout += chunk));
-    child.stderr.on("data", (chunk) => (stderr += chunk));
-    child.on("close", (code) => (code === 0 ? resolve(stdout.trim()) : reject(new Error(`claude exited ${code}: ${stderr}`))));
-  });
-}
 
 /** Asks one prompt in a fresh session, after switching the session to `setting` unless it's a default. */
 async function ask(prompt, setting) {
-  const sessionId = randomUUID();
-  if (setting === "normal" || setting === "plain") return claude(["--session-id", sessionId, prompt]);
-  await claude(["--session-id", sessionId, `/man ${setting}`]);
-  return claude(["--resume", sessionId, prompt]);
+  const { sessionId, started } = await startSession(randomUUID(), setting);
+  return claude([started ? "--resume" : "--session-id", sessionId, prompt]);
 }
 
 /** Runs the jobs with at most CONCURRENCY in flight, keeping results in job order. */

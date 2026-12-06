@@ -2,5 +2,5 @@
   "name": "man",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test hooks/*.test.mjs evals/*.test.mjs", "eval": "node evals/run.mjs" }
+  "scripts": { "test": "node --test hooks/*.test.mjs evals/*.test.mjs", "eval": "node evals/run.mjs", "eval:long": "node evals/long.mjs" }
 }

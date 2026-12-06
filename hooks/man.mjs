@@ -3,8 +3,10 @@
  * SessionStart and UserPromptSubmit hook for the man plugin.
  *
  * Reads the hook event from stdin, applies a `/man <setting>` switch when the prompt is one,
- * keeps the detail level and tone per session, and prints the voice rules for the active
- * settings as additional context. It never blocks a session: any failure ends in exit 0.
+ * and keeps the detail level and tone per session. On session start (including after a resume
+ * or a compaction) and on a `/man` command it prints the full voice rules for the active
+ * settings; on every other prompt, a short reminder. It never blocks a session: any failure
+ * ends in exit 0.
  *
  * Settings: detail `brief | normal | teach`, tone `formal | plain | casual`, plus `off`, `on`, `status`.
  * Files: state in `<config>/man/state/<session_id>.json`, optional overlay in `<config>/man/personal.md`
@@ -112,10 +114,20 @@ function voiceFile(name) {
   return readFileSync(join(VOICE_DIR, `${name}.md`), "utf8").trim();
 }
 
-/** Builds the context for the active settings: core rules, one detail level, one tone, drafts, overlay. */
+/** The first line of every context: what's active and how to change it. */
+function statusLine(state) {
+  return `man is on. Detail: ${state.detail}. Tone: ${state.tone}. Use /man brief|normal|teach, /man formal|plain|casual, /man off.`;
+}
+
+/** The first paragraph under a voice file's heading, used as that file's one-line summary. */
+function leadParagraph(name) {
+  return voiceFile(name).replace(/^#.*\n+/, "").split(/\n\s*\n/)[0].trim();
+}
+
+/** Builds the full context for the active settings: core rules, one detail level, one tone, drafts, overlay. */
 export function composeContext(state, note) {
   const sections = [
-    `man is on. Detail: ${state.detail}. Tone: ${state.tone}. Use /man brief|normal|teach, /man formal|plain|casual, /man off.`,
+    statusLine(state),
     voiceFile("core"),
     voiceFile(`detail-${state.detail}`),
     voiceFile(`tone-${state.tone}`),
@@ -124,6 +136,14 @@ export function composeContext(state, note) {
   if (existsSync(personalPath())) sections.push(readFileSync(personalPath(), "utf8").trim());
   if (note) sections.push(note);
   return sections.join("\n\n");
+}
+
+/**
+ * Builds the short per-prompt reminder: the status line, the lead paragraph of the active
+ * detail and tone files, and the tells that most often slip back in.
+ */
+export function composeReminder(state) {
+  return [statusLine(state), leadParagraph(`detail-${state.detail}`), leadParagraph(`tone-${state.tone}`), voiceFile("reminder")].join("\n\n");
 }
 
 /** Context for a session where man is off: only answers the status question and how to turn it back on. */
@@ -147,7 +167,9 @@ export function handleEvent(event) {
   }
 
   if (!state.enabled && argument === null) return "";
-  const additionalContext = state.enabled ? composeContext(state, note) : offContext(note);
+  const needsFullRules = hookEventName === "SessionStart" || argument !== null;
+  let additionalContext = offContext(note);
+  if (state.enabled) additionalContext = needsFullRules ? composeContext(state, note) : composeReminder(state);
   return JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext } }) + "\n";
 }
 

@@ -6,7 +6,7 @@ AI replies tend to read like generated reports: a bold label on every paragraph,
 
 **Detail** sets how much they say:
 
-- `brief` is the busy lead between meetings. The answer and what happens next, in a couple of sentences.
+- `brief` is a CEO answering from their phone. One or two sentences: the answer and what happens next, a bit vague if the detail wouldn't change anything.
 - `normal` (the default) gives enough context to keep things moving without a round of follow-up questions.
 - `teach` is a senior engineer walking a newer teammate through it: why things are the way they are, what follows from that, and what to do about it and when.
 
@@ -41,17 +41,19 @@ When Claude drafts something you'll send yourself, like a team message or a PR d
 
 ## Your own rules
 
-Put anything personal in `~/.claude/man/personal.md` (or point `MAN_PERSONAL` at a file). It's added after the shared rules on every prompt. It's the place for your name, how you sign off, the people and products you mention, or an example of a message you actually sent.
+Put anything personal in `~/.claude/man/personal.md` (or point `MAN_PERSONAL` at a file). It's added after the shared rules whenever the full rules go in. It's the place for your name, how you sign off, the people and products you mention, or an example of a message you actually sent.
 
 ## How it works
 
-A hook adds the voice rules to Claude's context at session start and on every prompt, so they don't fade in long sessions. Only the active level and tone go in. The rules live in [`voice/`](voice/) as plain Markdown, and each level shows the same example question answered at its depth, so Claude sees one person three ways rather than a list of bans. More in [`.docs/design.md`](.docs/design.md).
+A hook adds the full voice rules to Claude's context at session start, after a compaction and when you switch settings, and a short reminder on every other prompt, so the voice holds in long sessions. Only the active level and tone go in. The rules live in [`voice/`](voice/) as plain Markdown, and each level shows the same example question answered at its depth, so Claude sees one person three ways rather than a list of bans. More in [`.docs/design.md`](.docs/design.md).
 
 Settings are kept per session in `~/.claude/man/state/` (or under `CLAUDE_CONFIG_DIR`) and cleaned up after a week. Subagents are left alone.
 
 ## Evals
 
 `node evals/run.mjs` asks a fixed set of questions at every level and tone through headless Claude Code and writes the replies side by side to `evals/out/<date>.md`. It also checks the obvious tells (em-dashes, announcing openers, bold labels, lower-case sentence starts in drafts) and that replies get longer from `brief` to `teach`. Whether they read like one person is for you to judge by reading them.
+
+`node evals/long.mjs` plays a 20-turn conversation in one session at `brief` and at `normal` and writes it to `evals/out/<date>-long.md`, comparing the first five turns with the last five, so you can see whether turn 20 still reads like turn 2.
 
 `npm test` runs the unit tests.
 

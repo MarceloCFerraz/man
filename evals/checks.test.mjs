@@ -60,13 +60,24 @@ test("prose word count leaves code blocks out", () => {
   assert.equal(proseWords("Run this:\n\n```sh\nnpm cache clean --force\n```\n\nThen retry."), 4);
 });
 
-test("a brief reply over 80 words of prose is flagged, a long one at teach is not", () => {
-  const long = Array.from({ length: 90 }, () => "word").join(" ");
-  assert.deepEqual(checkReply(long, { setting: "brief" }), ["90 words of prose, over 80 for brief"]);
+test("a brief reply over 40 words of prose is flagged, a long one at teach is not", () => {
+  const long = Array.from({ length: 50 }, () => "word").join(" ");
+  assert.deepEqual(checkReply(long, { setting: "brief" }), ["50 words of prose, over 40 for brief"]);
   assert.deepEqual(checkReply(long, { setting: "teach" }), []);
 });
 
 test("a normal reply over 220 words of prose is flagged", () => {
   const long = Array.from({ length: 230 }, () => "word").join(" ");
   assert.deepEqual(checkReply(long, { setting: "normal" }), ["230 words of prose, over 220 for normal"]);
+});
+
+test("a code block is flagged at brief and allowed at normal", () => {
+  const reply = "Clear the cache:\n\n```sh\nnpm cache clean --force\n```";
+  assert.deepEqual(checkReply(reply, { setting: "brief" }), ["uses a code block at brief"]);
+  assert.deepEqual(checkReply(reply, { setting: "normal" }), []);
+});
+
+test("drafts are exempt from the length caps, since a draft always carries its own context", () => {
+  const long = Array.from({ length: 60 }, () => "Word.").join(" ");
+  assert.deepEqual(checkReply(long, { setting: "brief", isDraft: true }), []);
 });
