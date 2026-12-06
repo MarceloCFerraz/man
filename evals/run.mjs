@@ -4,10 +4,10 @@
  * once per detail level (tone plain) and once per tone (detail normal), and writes the replies
  * side by side to `evals/out/<date>.md` with the mechanical checks on top.
  *
- * Usage: `node evals/run.mjs [-- <extra claude args>]`. Extra args go to every `claude` call,
- * for example `--settings '{"enabledPlugins":{"other@market":false}}'` to switch off a plugin
- * that would also shape the replies. The personal overlay is left out so the report shows the
- * shipped voice only. Exits 1 when a check fails.
+ * Usage: `node evals/run.mjs [-- <extra claude args>]`. Extra args go to every `claude` call.
+ * User settings, the user's CLAUDE.md and the personal overlay are left out, so the report shows
+ * the shipped voice only and never carries anything from the machine it ran on.
+ * Exits 1 when a check fails.
  */
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -27,7 +27,7 @@ const CONCURRENCY = 4;
 /** Runs one headless `claude -p` call and resolves with its stdout. */
 function claude(args) {
   return new Promise((resolve, reject) => {
-    const child = spawn("claude", ["-p", "--plugin-dir", repoDir, "--tools", "", ...extraArgs, ...args], { cwd: workDir, env: { ...process.env, MAN_PERSONAL: join(workDir, "no-personal-overlay.md") } });
+    const child = spawn("claude", ["-p", "--plugin-dir", repoDir, "--setting-sources", "project,local", "--tools", "", ...extraArgs, ...args], { cwd: workDir, env: { ...process.env, MAN_PERSONAL: join(workDir, "no-personal-overlay.md") } });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => (stdout += chunk));
