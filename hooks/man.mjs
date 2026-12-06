@@ -55,11 +55,14 @@ export function parseCommand(prompt) {
   return (match[1] || "").toLowerCase();
 }
 
-/** The note that has Claude show `examples.md` as it is, or say it's missing. */
+/**
+ * The note that has Claude read `examples.md` and show it as it is, or say it's missing. It names
+ * the file instead of inlining it, because Claude Code moves hook context over about 10,000
+ * characters to a file and shows Claude only a preview.
+ */
 function examplesNote() {
   if (!existsSync(EXAMPLES_PATH)) return "The user asked for /man examples, but examples.md is missing from the plugin. Say so in one sentence.";
-  const examples = readFileSync(EXAMPLES_PATH, "utf8").trim();
-  return `The user asked for /man examples. Reply with the text between the markers exactly as written, without the markers, and add nothing before or after it. This reply ignores the detail and tone settings above.\n\n<<<examples\n${examples}\nexamples>>>`;
+  return `The user asked for /man examples. Read ${EXAMPLES_PATH} and reply with its contents exactly as written, adding nothing before or after them. This reply ignores the detail and tone settings above.`;
 }
 
 /**

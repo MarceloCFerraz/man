@@ -262,13 +262,15 @@ test("a /man switch overrides MAN_DEFAULT for that session only", () => {
   assert.match(untouched, /Detail: brief\./);
 });
 
-test("/man examples shows examples.md as written and leaves the settings alone", () => {
+test("/man examples points Claude at examples.md and leaves the settings alone", () => {
   prompt("/man brief");
   const context = contextOf(prompt("/man examples"));
-  const examples = readFileSync(join(dirname(hookPath), "..", "examples.md"), "utf8").trim();
-  assert.ok(context.includes(`<<<examples\n${examples}\nexamples>>>`));
-  assert.match(context, /exactly as written/);
+  assert.ok(context.includes(`Read ${join(dirname(hookPath), "..", "examples.md")} and reply with its contents exactly as written`));
   assert.equal(JSON.parse(readFileSync(stateFile("session-a"), "utf8")).detail, "brief");
+});
+
+test("/man examples keeps the hook context under Claude Code's 10,000 character limit", () => {
+  assert.ok(contextOf(prompt("/man examples")).length < 10000);
 });
 
 test("/man examples says so when examples.md is missing", () => {
