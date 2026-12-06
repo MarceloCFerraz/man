@@ -14,12 +14,19 @@ test("wrapText breaks between words and keeps every line within the width", () =
   assert.deepEqual(wrapText("Yes, if someone is available to roll back.", 18), ["Yes, if someone is", "available to roll", "back."]);
 });
 
+test("the table ends by saying how to pick and combine a level and a tone", () => {
+  const lastLines = renderExamples(examples).split("\n").slice(-2);
+  assert.match(lastLines[0], /\/man brief\|normal\|teach.*\/man formal\|plain\|casual/);
+  assert.match(lastLines[1], /combine/);
+});
+
 test("wrapText returns no lines for empty text", () => {
   assert.deepEqual(wrapText("", 10), []);
 });
 
 test("every table line is exactly the table width", () => {
-  const tableLines = renderExamples(examples).split("\n").slice(2);
+  const tableLines = renderExamples(examples).split("\n").filter((line) => /^[│┌├└]/.test(line));
+  assert.ok(tableLines.length > 0);
   for (const line of tableLines) assert.equal(line.length, TABLE_WIDTH, line);
 });
 

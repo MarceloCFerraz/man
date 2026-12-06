@@ -53,5 +53,8 @@ export function renderExamples({ question, answers }) {
     ...rowLines("", tones),
     ...rows.flatMap((lines) => [border("├", "┼", "┤"), ...lines]),
     border("└", "┴", "┘"),
+    "",
+    "Pick a detail level with /man brief|normal|teach and a tone with /man formal|plain|casual.",
+    "They combine: /man brief, then /man casual, gets you the top-right answer.",
   ].join("\n");
 }
