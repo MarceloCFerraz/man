@@ -34,13 +34,11 @@ Needs Node.js on your PATH.
 /man formal     /man plain      /man casual
 /man status     /man off        /man on
 /man examples
+/man brief casual           level and tone together, in any order
+/man brief casual --global  same, and the default for new sessions (-g works too)
 ```
 
-A setting sticks for the rest of the session and doesn't touch your other sessions. New sessions start at `normal` and `plain`. To start somewhere else, set `MAN_DEFAULT` in the `env` block of `~/.claude/settings.json`:
-
-```json
-{ "env": { "MAN_DEFAULT": "brief casual" } }
-```
+A setting sticks for the rest of the session and doesn't touch your other sessions. New sessions start at `normal` and `plain`, unless you've saved your own defaults with `--global`. Those live in `~/.claude/man/defaults.json`, and a plain `/man brief` in a session still overrides them for that session only.
 
 For a one-off, just ask in your message ("explain this one properly", "just the answer"). Claude does that for one reply and goes back to your setting.
 

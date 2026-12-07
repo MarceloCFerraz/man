@@ -1,6 +1,6 @@
 /**
  * Runs headless Claude Code for the evals, with this checkout loaded as a plugin.
- * User settings, the user's CLAUDE.md and the personal overlay are left out, so replies show
+ * User settings, the user's CLAUDE.md, the personal overlay and saved man defaults are left out, so replies show
  * the shipped voice only and never carry anything from the machine the eval ran on.
  */
 import { spawn } from "node:child_process";
@@ -29,7 +29,7 @@ export function claude(args, extraArgs = extraArgsFromCommandLine()) {
     const child = spawn("claude", ["-p", "--plugin-dir", repoDir, "--setting-sources", "project,local", "--tools", "", ...extraArgs, ...options, "--", prompt], {
       cwd: workDir,
       stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, MAN_PERSONAL: join(workDir, "no-personal-overlay.md"), MAN_DEFAULT: "" },
+      env: { ...process.env, MAN_PERSONAL: join(workDir, "no-personal-overlay.md"), MAN_DEFAULTS: join(workDir, "no-saved-defaults.json") },
     });
     let stdout = "";
     let stderr = "";

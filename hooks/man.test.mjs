@@ -27,7 +27,7 @@ function runHook(input, extraEnv = {}) {
   return execFileSync(process.execPath, [hookPath], {
     input: typeof input === "string" ? input : JSON.stringify(input),
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_CONFIG_DIR: configDir, MAN_PERSONAL: "", MAN_DEFAULT: "", ...extraEnv },
+    env: { ...process.env, CLAUDE_CONFIG_DIR: configDir, MAN_PERSONAL: "", MAN_DEFAULTS: "", ...extraEnv },
   });
 }
 
@@ -106,7 +106,7 @@ test("settings switched in one session don't leak into another", () => {
 
 test("an unknown setting is reported to Claude and nothing changes", () => {
   const context = contextOf(prompt("/man loud"));
-  assert.match(context, /"\/man loud" is not a man setting/);
+  assert.match(context, /"\/man loud" has "loud", which is not a man setting/);
   assert.match(context, /Detail: normal\. Tone: plain\./);
 });
 
@@ -164,19 +164,45 @@ test("a corrupt state file falls back to the defaults", () => {
   assert.match(contextOf(prompt("hi")), /Detail: normal\. Tone: plain\./);
 });
 
-test("parseCommand reads /man, /man:man and ignores other prompts", () => {
-  assert.equal(parseCommand("/man brief"), "brief");
-  assert.equal(parseCommand("  /man:man TEACH "), "teach");
-  assert.equal(parseCommand("/man"), "");
+test("parseCommand reads /man and /man:man with any number of words", () => {
+  assert.deepEqual(parseCommand("/man brief"), ["brief"]);
+  assert.deepEqual(parseCommand("  /man:man TEACH "), ["teach"]);
+  assert.deepEqual(parseCommand("/man casual brief --global"), ["casual", "brief", "--global"]);
+  assert.deepEqual(parseCommand("/man"), []);
+});
+
+test("parseCommand ignores prompts that aren't a /man command", () => {
   assert.equal(parseCommand("/manual brief"), null);
   assert.equal(parseCommand("please /man brief"), null);
-  assert.equal(parseCommand("/man brief and also fix the bug"), null);
   assert.equal(parseCommand(undefined), null);
 });
 
 test("applyCommand turning on a level also turns man back on", () => {
-  const { state } = applyCommand({ ...DEFAULT_STATE, enabled: false }, "brief");
+  const { state } = applyCommand({ ...DEFAULT_STATE, enabled: false }, ["brief"]);
   assert.deepEqual(state, { detail: "brief", tone: "plain", enabled: true });
+});
+
+test("applyCommand applies a level and a tone given together, in any order", () => {
+  assert.deepEqual(applyCommand(DEFAULT_STATE, ["casual", "brief"]).state, { detail: "brief", tone: "casual", enabled: true });
+});
+
+test("applyCommand changes nothing when one word isn't a setting", () => {
+  const { state, defaults, note } = applyCommand(DEFAULT_STATE, ["brief", "loud", "-g"]);
+  assert.deepEqual(state, DEFAULT_STATE);
+  assert.equal(defaults, undefined);
+  assert.match(note, /"loud", which is not a man setting. Nothing was changed/);
+});
+
+test("applyCommand returns defaults only with --global or -g", () => {
+  assert.equal(applyCommand(DEFAULT_STATE, ["brief"]).defaults, undefined);
+  assert.equal(applyCommand(DEFAULT_STATE, ["brief", "--global"]).defaults.detail, "brief");
+  assert.equal(applyCommand(DEFAULT_STATE, ["-g", "brief"]).defaults.detail, "brief");
+});
+
+test("applyCommand with --global changes only the named settings in the saved defaults", () => {
+  const session = { detail: "teach", tone: "plain", enabled: true };
+  const saved = { detail: "normal", tone: "formal", enabled: true };
+  assert.deepEqual(applyCommand(session, ["casual", "-g"], saved).defaults, { detail: "normal", tone: "casual", enabled: true });
 });
 
 test("the hook runs through a symlinked path, as from a plugin cache", () => {
@@ -186,7 +212,7 @@ test("the hook runs through a symlinked path, as from a plugin cache", () => {
   const output = execFileSync(process.execPath, [link], {
     input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "s", prompt: "hi" }),
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_CONFIG_DIR: configDir, MAN_PERSONAL: "", MAN_DEFAULT: "" },
+    env: { ...process.env, CLAUDE_CONFIG_DIR: configDir, MAN_PERSONAL: "", MAN_DEFAULTS: "" },
   });
   rmSync(linkDir, { recursive: true, force: true });
   assert.match(contextOf(output), /Detail: normal\./);
@@ -237,30 +263,48 @@ test("the reminder is much shorter than the full rules", () => {
   assert.ok(reminder * 4 < full, `reminder ${reminder} chars vs full ${full}`);
 });
 
-test("MAN_DEFAULT sets the level and tone a new session starts with", () => {
-  const context = contextOf(runHook({ hook_event_name: "SessionStart", session_id: "session-a", source: "startup" }, { MAN_DEFAULT: "Brief casual" }));
-  assert.match(context, /Detail: brief\. Tone: casual\./);
-  assert.match(context, /# Detail level: brief/);
-  assert.match(context, /# Tone: casual/);
+function defaultsFile() {
+  return join(configDir, "man", "defaults.json");
+}
+
+test("/man brief casual --global applies both to this session and saves them for new sessions", () => {
+  assert.match(contextOf(prompt("/man brief casual --global")), /saved it as the default for new sessions/);
+  assert.deepEqual(JSON.parse(readFileSync(defaultsFile(), "utf8")), { detail: "brief", tone: "casual", enabled: true });
+  assert.match(contextOf(sessionStart("startup", "session-b")), /Detail: brief. Tone: casual./);
+  assert.match(contextOf(prompt("hi")), /Detail: brief. Tone: casual./);
 });
 
-test("MAN_DEFAULT with only a tone keeps the built-in detail level", () => {
-  const context = contextOf(runHook({ hook_event_name: "SessionStart", session_id: "session-a" }, { MAN_DEFAULT: "formal" }));
-  assert.match(context, /Detail: normal\. Tone: formal\./);
+test("/man brief without --global leaves new sessions on the defaults", () => {
+  prompt("/man brief");
+  assert.equal(existsSync(defaultsFile()), false);
+  assert.match(contextOf(sessionStart("startup", "session-b")), /Detail: normal./);
 });
 
-test("MAN_DEFAULT ignores words that are not a level or tone", () => {
-  const context = contextOf(runHook({ hook_event_name: "SessionStart", session_id: "session-a" }, { MAN_DEFAULT: "off loud teach" }));
-  assert.match(context, /man is on\. Detail: teach\. Tone: plain\./);
+test("a session switch still overrides the saved defaults for that session only", () => {
+  prompt("/man teach -g", "session-a");
+  prompt("/man brief", "session-b");
+  assert.match(contextOf(sessionStart("compact", "session-b")), /Detail: brief./);
+  assert.match(contextOf(sessionStart("startup", "session-c")), /Detail: teach./);
 });
 
-test("a /man switch overrides MAN_DEFAULT for that session only", () => {
-  const env = { MAN_DEFAULT: "brief" };
-  runHook({ hook_event_name: "UserPromptSubmit", session_id: "session-a", prompt: "/man teach" }, env);
-  const switched = contextOf(runHook({ hook_event_name: "SessionStart", session_id: "session-a", source: "compact" }, env));
-  const untouched = contextOf(runHook({ hook_event_name: "SessionStart", session_id: "session-b" }, env));
-  assert.match(switched, /Detail: teach\./);
-  assert.match(untouched, /Detail: brief\./);
+test("a corrupt defaults file falls back to the built-in defaults", () => {
+  mkdirSync(join(configDir, "man"), { recursive: true });
+  writeFileSync(defaultsFile(), "{oops");
+  assert.match(contextOf(sessionStart()), /Detail: normal. Tone: plain./);
+});
+
+test("MAN_DEFAULTS points the hook at another defaults file", () => {
+  const otherFile = join(configDir, "elsewhere.json");
+  writeFileSync(otherFile, JSON.stringify({ detail: "teach", tone: "formal", enabled: true }));
+  const context = contextOf(runHook({ hook_event_name: "SessionStart", session_id: "session-a" }, { MAN_DEFAULTS: otherFile }));
+  assert.match(context, /Detail: teach. Tone: formal./);
+});
+
+test("an unknown word in a /man command changes nothing and asks Claude to list the settings", () => {
+  prompt("/man brief");
+  const context = contextOf(prompt("/man casual loud"));
+  assert.match(context, /"loud", which is not a man setting/);
+  assert.equal(JSON.parse(readFileSync(stateFile("session-a"), "utf8")).tone, "plain");
 });
 
 function blockOf(output) {
@@ -289,7 +333,7 @@ test("/man examples says so when examples.json is missing", () => {
   const output = execFileSync(process.execPath, [join(pluginDir, "hooks", "man.mjs")], {
     input: JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "s", prompt: "/man examples" }),
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_CONFIG_DIR: configDir, MAN_PERSONAL: "", MAN_DEFAULT: "" },
+    env: { ...process.env, CLAUDE_CONFIG_DIR: configDir, MAN_PERSONAL: "", MAN_DEFAULTS: "" },
   });
   rmSync(pluginDir, { recursive: true, force: true });
   assert.match(blockOf(output).reason, /examples\.json is missing/);
