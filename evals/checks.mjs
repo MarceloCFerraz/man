@@ -3,10 +3,11 @@
  * confirm the detail levels actually differ in length. They don't judge whether a reply
  * reads like a person; a human reading the report does that.
  */
+import { DETAILS } from "../hooks/man.mjs";
 
 const ANNOUNCING_OPENER = /^(short answer|short version|tl;?dr|great question|here'?s (the|a) (breakdown|summary))/i;
 const SLOP_WORDS = /\b(delve|seamless(ly)?|leverage|robust)\b/i;
-const MAX_PROSE_WORDS = { brief: 40, normal: 220 };
+const MAX_PROSE_WORDS = { minimal: 15, brief: 40, normal: 220 };
 
 /** Splits a reply into paragraphs, ignoring code blocks. */
 function paragraphs(reply) {
@@ -29,7 +30,7 @@ export function checkReply(reply, { isDraft = false, setting = "" } = {}) {
   if (setting !== "teach" && /^#{1,6} /m.test(reply.replace(/```[\s\S]*?```/g, ""))) problems.push("uses headers");
   const words = proseWords(reply);
   if (!isDraft && words > (MAX_PROSE_WORDS[setting] ?? Infinity)) problems.push(`${words} words of prose, over ${MAX_PROSE_WORDS[setting]} for ${setting}`);
-  if (setting === "brief" && reply.includes("```")) problems.push("uses a code block at brief");
+  if ((setting === "minimal" || setting === "brief") && reply.includes("```")) problems.push(`uses a code block at ${setting}`);
   if (isDraft) problems.push(...checkDraft(reply));
   return problems;
 }
@@ -44,10 +45,9 @@ export function checkDraft(reply) {
   return problems;
 }
 
-/** Confirms brief < normal < teach in word count. Returns a problem description or null. */
+/** Confirms word count rises with each detail level, minimal to teach. Returns a problem description or null. */
 export function checkLengthOrder(repliesBySetting) {
-  const count = (setting) => repliesBySetting[setting].split(/\s+/).length;
-  const [brief, normal, teach] = ["brief", "normal", "teach"].map(count);
-  if (brief < normal && normal < teach) return null;
-  return `length not rising with detail (brief ${brief}, normal ${normal}, teach ${teach})`;
+  const counts = DETAILS.map((setting) => repliesBySetting[setting].split(/\s+/).length);
+  if (counts.every((count, index) => index === 0 || counts[index - 1] < count)) return null;
+  return `length not rising with detail (${DETAILS.map((setting, index) => `${setting} ${counts[index]}`).join(", ")})`;
 }

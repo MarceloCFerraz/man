@@ -62,6 +62,12 @@ test("the output names the event that fired", () => {
   assert.equal(output.hookSpecificOutput.hookEventName, "SessionStart");
 });
 
+test("/man minimal switches to the minimal level, shorter than brief", () => {
+  assert.match(contextOf(prompt("/man minimal")), /# Detail level: minimal/);
+  assert.equal(JSON.parse(readFileSync(stateFile("session-a"), "utf8")).detail, "minimal");
+  assert.match(contextOf(prompt("hi")), /Detail: minimal\. Tone: plain\. Use \/man minimal\|brief\|normal\|teach,/);
+});
+
 test("/man brief switches the detail level and keeps it on later prompts", () => {
   assert.match(contextOf(prompt("/man brief")), /# Detail level: brief/);
   assert.deepEqual(JSON.parse(readFileSync(stateFile("session-a"), "utf8")), { detail: "brief", tone: "plain", enabled: true });

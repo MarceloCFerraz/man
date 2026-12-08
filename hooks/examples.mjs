@@ -3,8 +3,8 @@
  * block message as raw text, so the table is drawn with box characters at a fixed width
  * instead of relying on markdown.
  */
-export const TABLE_WIDTH = 97;
-const LABEL_WIDTH = 6;
+export const TABLE_WIDTH = 98;
+const LABEL_WIDTH = 7;
 const CELL_WIDTH = 26;
 
 /** Splits `text` into lines of at most `width` characters, breaking between words. */
@@ -54,7 +54,7 @@ export function renderExamples({ question, answers }) {
     ...rows.flatMap((lines) => [border("├", "┼", "┤"), ...lines]),
     border("└", "┴", "┘"),
     "",
-    "Pick a detail level with /man brief|normal|teach and a tone with /man formal|plain|casual.",
-    "They combine: /man brief, then /man casual, gets you the top-right answer.",
+    `Pick a detail level with /man ${details.join("|")} and a tone with /man ${tones.join("|")}.`,
+    `They combine: /man ${details[0]} ${tones.at(-1)} gets you the top-right answer.`,
   ].join("\n");
 }

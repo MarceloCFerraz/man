@@ -13,6 +13,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkReply, checkLengthOrder } from "./checks.mjs";
+import { DETAILS, TONES } from "../hooks/man.mjs";
 import { claude, startSession, repoDir } from "./claude.mjs";
 
 const prompts = JSON.parse(readFileSync(join(repoDir, "evals", "prompts.json"), "utf8"));
@@ -42,8 +43,8 @@ async function runAll(jobs) {
 
 /** Lists every (prompt, setting) pair the eval runs. */
 function buildJobs() {
-  const detailJobs = prompts.detail.flatMap((item) => ["brief", "normal", "teach"].map((setting) => ({ group: "detail", item, setting })));
-  const toneJobs = prompts.tone.flatMap((item) => ["formal", "plain", "casual"].map((setting) => ({ group: "tone", item, setting })));
+  const detailJobs = prompts.detail.flatMap((item) => DETAILS.map((setting) => ({ group: "detail", item, setting })));
+  const toneJobs = prompts.tone.flatMap((item) => TONES.map((setting) => ({ group: "tone", item, setting })));
   return [...detailJobs, ...toneJobs];
 }
 

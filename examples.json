@@ -1,6 +1,11 @@
 {
   "question": "Can I deploy on Friday afternoon?",
   "answers": {
+    "minimal": {
+      "formal": "Yes, with rollback ready.",
+      "plain": "Sure, with rollback ready.",
+      "casual": "Yeah, if someone's around."
+    },
     "brief": {
       "formal": "Yes, if someone is available to roll back.",
       "plain": "Sure, as long as someone's around to roll back.",

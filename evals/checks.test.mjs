@@ -47,9 +47,18 @@ test("a correct draft with a link passes", () => {
   assert.deepEqual(checkDraft("Heads up, staging is down Thursday.\n\nDetails here:\nhttps://example.com/maintenance/42"), []);
 });
 
-test("length must rise from brief to normal to teach", () => {
-  assert.equal(checkLengthOrder({ brief: "a b", normal: "a b c", teach: "a b c d" }), null);
-  assert.equal(checkLengthOrder({ brief: "a b c", normal: "a b", teach: "a b c d" }), "length not rising with detail (brief 3, normal 2, teach 4)");
+test("length must rise from minimal to brief to normal to teach", () => {
+  assert.equal(checkLengthOrder({ minimal: "a", brief: "a b", normal: "a b c", teach: "a b c d" }), null);
+  assert.equal(checkLengthOrder({ minimal: "a", brief: "a b c", normal: "a b", teach: "a b c d" }), "length not rising with detail (minimal 1, brief 3, normal 2, teach 4)");
+});
+
+test("a minimal reply no shorter than brief fails the length order", () => {
+  assert.equal(checkLengthOrder({ minimal: "a b", brief: "a b", normal: "a b c", teach: "a b c d" }), "length not rising with detail (minimal 2, brief 2, normal 3, teach 4)");
+});
+
+test("a minimal reply over 15 words of prose is flagged", () => {
+  const reply = Array.from({ length: 16 }, () => "word").join(" ");
+  assert.deepEqual(checkReply(reply, { setting: "minimal" }), ["16 words of prose, over 15 for minimal"]);
 });
 
 test("bold labels on list items count too", () => {

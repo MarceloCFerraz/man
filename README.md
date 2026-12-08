@@ -6,6 +6,7 @@ AI replies tend to read like generated reports: a bold label on every paragraph,
 
 **Detail** sets how much they say:
 
+- `minimal` is a text sent with one thumb while walking. A few words, often a fragment: yes, no, the name, the number.
 - `brief` is a CEO answering from their phone. One or two sentences: the answer and what happens next, a bit vague if the detail wouldn't change anything.
 - `normal` (the default) gives enough context to keep things moving without a round of follow-up questions.
 - `teach` is a senior engineer walking a newer teammate through it: why things are the way they are, what follows from that, and what to do about it and when.
@@ -14,7 +15,7 @@ AI replies tend to read like generated reports: a bold label on every paragraph,
 
 It's the same person at every setting. A brief reply on a busy day and a long one when you need the background should read like they came from the same colleague.
 
-`/man examples` shows one short question answered at all nine combinations, in a small table. The answers live in [`examples.json`](examples.json).
+`/man examples` shows one short question answered at all twelve combinations, in a small table. The answers live in [`examples.json`](examples.json).
 
 ## Install
 
@@ -30,7 +31,7 @@ Needs Node.js on your PATH.
 ## Use
 
 ```
-/man brief      /man normal     /man teach
+/man minimal    /man brief      /man normal     /man teach
 /man formal     /man plain      /man casual
 /man status     /man off        /man on
 /man examples
@@ -50,7 +51,7 @@ Put anything personal in `~/.claude/man/personal.md` (or point `MAN_PERSONAL` at
 
 ## How it works
 
-A hook adds the full voice rules to Claude's context at session start, after a compaction and when you switch settings, and a short reminder on every other prompt, so the voice holds in long sessions. Only the active level and tone go in. The rules live in [`voice/`](voice/) as plain Markdown, and each level shows the same example question answered at its depth, so Claude sees one person three ways rather than a list of bans. More in [`.docs/design.md`](.docs/design.md).
+A hook adds the full voice rules to Claude's context at session start, after a compaction and when you switch settings, and a short reminder on every other prompt, so the voice holds in long sessions. Only the active level and tone go in. The rules live in [`voice/`](voice/) as plain Markdown, and each level shows the same example question answered at its depth, so Claude sees one person four ways rather than a list of bans. More in [`.docs/design.md`](.docs/design.md).
 
 Settings are kept per session in `~/.claude/man/state/` (or under `CLAUDE_CONFIG_DIR`) and cleaned up after a week. Subagents are left alone.
 

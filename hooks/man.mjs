@@ -9,7 +9,7 @@
  * settings; on every other prompt, a short reminder. It never blocks a session: any failure
  * ends in exit 0.
  *
- * Settings: detail `brief | normal | teach`, tone `formal | plain | casual`, plus `off`, `on`, `status`,
+ * Settings: detail `minimal | brief | normal | teach`, tone `formal | plain | casual`, plus `off`, `on`, `status`,
  * and `examples`, which shows the table in `examples.json` to the user straight from the hook, without calling the model.
  * Files: state in `<config>/man/state/<session_id>.json`, optional overlay in `<config>/man/personal.md`
  * (or the path in `MAN_PERSONAL`), defaults for new sessions in `<config>/man/defaults.json` (or the
@@ -22,7 +22,7 @@ import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { renderExamples } from "./examples.mjs";
 
-export const DETAILS = ["brief", "normal", "teach"];
+export const DETAILS = ["minimal", "brief", "normal", "teach"];
 export const TONES = ["formal", "plain", "casual"];
 export const DEFAULT_STATE = Object.freeze({ detail: "normal", tone: "plain", enabled: true });
 export const APPLIED_NOTE =
@@ -183,7 +183,7 @@ function voiceFile(name) {
 
 /** The first line of every context: what's active and how to change it. */
 function statusLine(state) {
-  return `man is on. Detail: ${state.detail}. Tone: ${state.tone}. Use /man brief|normal|teach, /man formal|plain|casual, /man examples, /man off.`;
+  return `man is on. Detail: ${state.detail}. Tone: ${state.tone}. Use /man ${DETAILS.join("|")}, /man ${TONES.join("|")}, /man examples, /man off.`;
 }
 
 /** The first paragraph under a voice file's heading, used as that file's one-line summary. */

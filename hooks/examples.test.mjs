@@ -16,7 +16,7 @@ test("wrapText breaks between words and keeps every line within the width", () =
 
 test("the table ends by saying how to pick and combine a level and a tone", () => {
   const lastLines = renderExamples(examples).split("\n").slice(-2);
-  assert.match(lastLines[0], /\/man brief\|normal\|teach.*\/man formal\|plain\|casual/);
+  assert.match(lastLines[0], /\/man minimal\|brief\|normal\|teach.*\/man formal\|plain\|casual/);
   assert.match(lastLines[1], /combine/);
 });
 
@@ -33,7 +33,7 @@ test("every table line is exactly the table width", () => {
 test("the table shows the question, every level and tone, and every answer's words", () => {
   const table = renderExamples(examples);
   assert.ok(table.includes(examples.question));
-  for (const label of ["brief", "normal", "teach", "formal", "plain", "casual"]) assert.ok(table.includes(label), label);
+  for (const label of ["minimal", "brief", "normal", "teach", "formal", "plain", "casual"]) assert.ok(table.includes(label), label);
   const tableWords = table.replace(/[│┌┬┐├┼┤└┴┘─]/g, " ").split(/\s+/);
   for (const row of Object.values(examples.answers)) {
     for (const answer of Object.values(row)) {
